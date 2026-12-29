@@ -13,6 +13,7 @@ from torchvision import io
 import torch
 import torch.nn.functional as F
 from PIL import Image
+from torchvision.transforms import InterpolationMode
 from tqdm import tqdm
 import random
 from metrics.attribute_model import AttNet
@@ -67,12 +68,12 @@ class Demo(Solver):
 
         self.transform_rgb = transforms.Compose([
             transforms.Resize((self.image_size, self.image_size),
-                              interpolation=Image.ANTIALIAS),
+                              interpolation=InterpolationMode.LANCZOS),
             transforms.ToTensor(),
         ])
         self.transform_sem = transforms.Compose([
             transforms.Resize((self.image_size, self.image_size),
-                              interpolation=Image.NEAREST),
+                              interpolation=InterpolationMode.NEAREST),
             transforms.ToTensor(),
         ])
         self.rgb_video = False

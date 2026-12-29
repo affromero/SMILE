@@ -1,6 +1,6 @@
 from torch.utils.data import DataLoader
 from torchvision import transforms
-from PIL import Image
+from torchvision.transforms import InterpolationMode
 import importlib
 import torch
 from torch.utils.data.sampler import WeightedRandomSampler, Sampler
@@ -98,11 +98,11 @@ def get_transformations(mode, image_size):
     common = transforms.Compose(common)
     resize_img = transforms.Compose([
         transforms.Resize((image_size, image_size),
-                          interpolation=Image.ANTIALIAS)
+                          interpolation=InterpolationMode.LANCZOS)
     ])
     resize_mask = transforms.Compose([
         transforms.Resize((image_size, image_size),
-                          interpolation=Image.NEAREST)
+                          interpolation=InterpolationMode.NEAREST)
     ])
     norm_img = transforms.Compose([transforms.Normalize(mean, std)])
     transform = Munch(common=common,

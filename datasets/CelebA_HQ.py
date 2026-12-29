@@ -77,12 +77,8 @@ class CelebA_HQ(Dataset):
         self.STYLE_SEMANTICS = self.config.STYLE_SEMANTICS
         self.STYLE_SEMANTICS_ATTR = self.config.STYLE_SEMANTICS_ATTR
         self.STYLE_SEMANTICS_ALL = self.config.STYLE_SEMANTICS_ALL
-        self.lines = [
-            line.strip().split() for line in open(
-                os.path.abspath('data/{}/list_attr_celeba.txt'.format(
-                    self.name))).readlines()
-        ]
-        self.splits = self.get_splits()
+        self.lines = []
+        self.splits = {}
         self.MODES = {'train': 0, 'val': 1, 'test': 1, 'demo': 1}
         self.mode_allowed = [self.MODES[self.mode]]
         # self.mode_allowed = [0, 1, 2]
@@ -255,15 +251,7 @@ class CelebA_HQ(Dataset):
         assert value != -1
         return value
 
-    def preprocess(self):
-        attrs = self.lines[1]
-        if self.verbose:
-            self.histogram()
-
-        for i, attr in enumerate(attrs):
-            self.all_attr2idx[attr] = i
-            self.all_idx2attr[i] = attr
-
+    def _select_attributes(self) -> None:
         if self.config.STYLE_SEMANTICS_ATTR:
             self.mask_attr.update(self.semantic_attr)
             self.selected_attrs = []
@@ -407,10 +395,32 @@ class CelebA_HQ(Dataset):
             self.idx2attr[i] = attr
             self.attr2filenames[attr] = []
             self.NOTattr2filenames[attr] = []
+
+    def preprocess(self) -> None:
+        self._select_attributes()
         self.filenames = []
         self.labels = []
-        # self.labels_attr = []
         self.mask = []
+        self.num_data = 0
+
+        # Demo reads its images from --rgb_demo and --ref_demo.
+        if self.mode == 'demo' and not getattr(self.config, 'EVAL', False):
+            return
+
+        path = os.path.join(self.root, 'list_attr_celeba.txt')
+        with open(path, encoding='utf-8') as labels:
+            self.lines = [line.split() for line in labels if line.strip()]
+        if len(self.lines) < 3:
+            raise ValueError(
+                f'{path} needs a count, attribute names and labeled images.'
+            )
+        self.splits = self.get_splits()
+        if self.verbose:
+            self.histogram()
+        for i, attr in enumerate(self.lines[1]):
+            self.all_attr2idx[attr] = i
+            self.all_idx2attr[i] = attr
+
         lines = self.lines[2:]
         # lines = self.subsample(lines)
         if self.shuffling:
